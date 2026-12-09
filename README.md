@@ -19,7 +19,8 @@ Web-App für eure ABOREA-Runde: Charakterbögen, Würfelmaske, Kampf-Tracker und
 - MS-Schnellwahl (Routine 5 … absurd 18), Attribut wählbar
 - Jeder Wurf landet im Protokoll und kann später angetippt und **korrigiert** werden
 
-**Spielleiter**
+**Spielleiter** (mit PIN geschützt)
+- Spielleiter-PIN: Bereich ist für Spieler gesperrt, „Sperren“ auf geteilten Geräten; verdeckte Würfe (🙈) sieht nur die Spielleitung
 - Kampf-Tracker: Helden mit einem Klick rein (Werte live aus dem Bogen), Gegnergruppen mit Anzahl („Troll 1, Troll 2 …“), Reihenfolge nach INI, Runden, Zustände, Schaden/Heilen
 - Angriff: KB in Offensiv-/Defensivbonus aufteilen, AW = W10 + OB gegen VW = Rüstung + DB, Schaden = AW − VW + Waffenschaden (mind. 1) – auf Knopfdruck beim Ziel abgezogen. Wird der Wurf nachträglich korrigiert, wird die Schadensdifferenz verrechnet.
 - Regeln & Hausregeln: alles editierbar (Bonus-Tabelle, Völker, Berufe inkl. Fertigkeitskosten, Talente/Gadgets mit Stufe und Freigabe, Waffen-/Rüstungsliste, Waffengruppen …)
@@ -56,6 +57,8 @@ Ohne Firebase läuft die App im **lokalen Modus** (Daten nur im eigenen Browser)
 6. Zahnrad ⚙ → **Projekteinstellungen** → unten „Meine Apps“ → Web-Symbol **</>** → Name `aborea` → registrieren. Den angezeigten `firebaseConfig`-Block kopieren.
 7. In diesem Repo `firebase-config.js` öffnen (auf GitHub: Stift-Symbol) und `window.FIREBASE_CONFIG = null;` ersetzen durch `window.FIREBASE_CONFIG = { …kopierter Block… };` – wichtig: `databaseURL` muss mit drin sein. Committen.
 8. Seite neu laden: oben rechts steht dann **● Live**.
+
+Hinweis: Die PIN sperrt die Oberfläche. Wer sich mit Browser-Entwicklertools auskennt, könnte die Daten trotzdem auslesen – für eine Spielrunde unter Freunden reicht das.
 
 Der `apiKey` ist kein Geheimnis (steht bei Web-Apps immer im Code). Geschützt wird über die Regeln oben. Jeder mit dem Link kann alles sehen und bearbeiten – macht ab und zu ein Backup (Spielleiter → Daten).
 

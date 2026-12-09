@@ -23,6 +23,15 @@ const cp = (p) => `kampagnen/${S.cid}/${p}`;
 const chars = () => L(C().chars);
 const rolls = () => Object.entries(C().rolls || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.t - a.t);
 
+// ---------- Spielleiter-PIN ----------
+const gmKey = () => `aborea-gm-${S.cid}`;
+const hasPin = () => !!C().meta?.gmPin;
+function isGM() { try { return !hasPin() || localStorage.getItem(gmKey()) === C().meta.gmPin; } catch { return false; } }
+async function pinHash(pin) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${S.cid}:${pin}`));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 // ---------- Regeln & Berechnungen ----------
 function bonusTable() {
   const m = {};
@@ -112,7 +121,7 @@ function top() {
   const name = S.index[S.cid]?.name || C().meta?.name || '…';
   const t = (v, l) => `<a class="${S.view === v ? 'on' : ''}" href="#/c/${S.cid}/${v}${v === 'sl' ? '/kampf' : ''}">${l}</a>`;
   return `<header class="top"><a class="logo" href="#/">ABOREA<small>${h(name)}</small></a>${mode}</header>
-  <nav class="tabs">${t('spieler', 'Helden')}${t('karte', 'Karte')}${t('sl', 'Spielleiter')}${t('tisch', 'Tisch')}</nav>`;
+  <nav class="tabs">${t('spieler', 'Helden')}${t('karte', 'Karte')}${t('sl', (hasPin() && !isGM() ? '🔒 ' : '') + 'Spielleiter')}${t('tisch', 'Tisch')}</nav>`;
 }
 
 function view() {
@@ -360,9 +369,15 @@ function sStory(ch, d, P) {
 // ---------- Spielleiter ----------
 const SLTABS = [['kampf', '⚔️ Kampf'], ['karte', '🗺 Karte'], ['chars', 'Helden'], ['regeln', 'Regeln'], ['wuerfe', 'Würfe'], ['daten', 'Daten']];
 function vSL() {
+  if (!isGM()) return `<section class="card lock"><h2>🔒 Spielleiter</h2><p class="muted">Dieser Bereich ist für die Spielleitung.</p>
+    <label>PIN<input id="gmPin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></label>
+    <button class="btn primary" data-a="gmUnlock">Entsperren</button></section>`;
   const t = S.arg || 'kampf';
+  const pinBar = hasPin() ? `<div class="row end"><button class="btn sm" data-a="gmLock">🔒 Sperren</button></div>`
+    : `<section class="card warn"><b>Noch keine Spielleiter-PIN.</b> <span class="small muted">Ohne PIN können Spieler hier alles sehen (Karte, versteckte Gegner, Marker).</span>
+      <div class="row"><input id="gmNewPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Neue PIN"><button class="btn primary" data-a="gmSetPin">PIN festlegen</button></div></section>`;
   const body = { kampf: slKampf, karte: () => mapHtml(true), chars: slChars, regeln: slRegeln, wuerfe: slWuerfe, daten: slDaten }[t] || slKampf;
-  return `<nav class="stabs">${SLTABS.map(([k, l]) => `<a class="${t === k ? 'on' : ''}" href="#/c/${S.cid}/sl/${k}">${l}</a>`).join('')}</nav>${body()}`;
+  return `${pinBar}<nav class="stabs">${SLTABS.map(([k, l]) => `<a class="${t === k ? 'on' : ''}" href="#/c/${S.cid}/sl/${k}">${l}</a>`).join('')}</nav>${body()}`;
 }
 
 function slChars() {
@@ -486,6 +501,9 @@ function slDaten() {
     <div class="row wrap"><button class="btn" data-a="export">⬇ Backup herunterladen</button>
     <label class="btn">⬆ Backup einspielen<input type="file" id="importFile" accept=".json,application/json" hidden></label></div>
     <p class="muted small">Backup = komplette Kampagne als JSON-Datei (Helden, Regeln, Kampf, Würfe). Einspielen ersetzt die aktuelle Kampagne.</p></section>
+  <section class="card"><h3>Spielleiter-PIN</h3><div class="row wrap"><input id="gmNewPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Neue PIN" style="max-width:180px">
+    <button class="btn" data-a="gmSetPin">${hasPin() ? 'PIN ändern' : 'PIN festlegen'}</button>${hasPin() ? '<button class="btn danger" data-a="gmClearPin">PIN entfernen</button>' : ''}</div>
+    <p class="muted small">Sperrt den Spielleiter-Bereich auf allen Geräten. Auf deinem Gerät bleibt er entsperrt, bis du „Sperren“ drückst.</p></section>
   <section class="card"><h3>Gefahrenzone</h3><div class="row wrap">
     <button class="btn danger" data-a="resetRules">Regeln auf ABOREA-Grundregeln zurücksetzen</button>
     <button class="btn danger" data-a="delCamp">Kampagne löschen</button></div></section>`;
@@ -505,12 +523,13 @@ function vTisch() {
 
 // ---------- Würfe ----------
 function rollsHtml(list) {
+  if (!isGM()) list = list.filter((r) => !r.secret);
   if (!list.length) return '<p class="muted small">Noch keine Würfe.</p>';
   return `<div class="rolls">${list.map((r) => {
     const cls = /Erfolg|Treffer/.test(r.res || '') ? 'ok' : /Fehl|daneben|Miss/.test(r.res || '') ? 'fail' : '';
     return `<button class="roll" data-a="editRoll" data-id="${r.id}"><span class="tm">${time(r.t)}</span>
       <span class="who"><b>${h(r.who || '?')}</b> ${h(r.label || '')}${r.tgt ? ' → ' + h(r.tgt) : ''}</span>
-      <span class="det">Wurf ${h(r.dice || r.eyes)} ${sg(num(r.mod))}${r.target != null && r.target !== '' ? ` gegen ${r.kind === 'atk' ? 'VW' : 'MS'} ${r.target}` : ''}${r.dmg ? ` · ${r.dmg} Schaden` : ''}${r.manual ? ' · manuell' : ''}${r.edited ? ' · bearbeitet' : ''}</span>
+      <span class="det">Wurf ${h(r.dice || r.eyes)} ${sg(num(r.mod))}${r.target != null && r.target !== '' ? ` gegen ${r.kind === 'atk' ? 'VW' : 'MS'} ${r.target}` : ''}${r.dmg ? ` · ${r.dmg} Schaden` : ''}${r.manual ? ' · manuell' : ''}${r.edited ? ' · bearbeitet' : ''}${r.secret ? ' · 🙈 verdeckt' : ''}</span>
       <span class="tot ${cls}">${r.total}${r.res ? `<small>${h(r.res)}</small>` : ''}</span></button>`;
   }).join('')}</div>`;
 }
@@ -532,7 +551,7 @@ function closeModal() { $('.modal')?.remove(); document.body.classList.remove('n
 function openRoll(pre = {}, rid = null) {
   const old = rid ? C().rolls?.[rid] : null;
   if (old && old.kind === 'atk') return openAttack({}, rid);
-  const r = old ? { ...old } : { who: pre.who || '', label: pre.label || '', mod: pre.mod ?? '', target: pre.target ?? '', combat: !!pre.combat, dice: '' };
+  const r = old ? { ...old } : { who: pre.who || '', label: pre.label || '', mod: pre.mod ?? '', target: pre.target ?? '', combat: !!pre.combat, dice: '', secret: null };
   const names = [...new Set([...chars().map((c) => c.name), 'Spielleitung', ...cbList().map((c) => c.name)].filter(Boolean))];
   const ab = pre.ab || null; // {rank, ab:{ST:..}, def:'GE'}
   const m = modal(`<h3>${rid ? 'Wurf bearbeiten' : 'Wurf / Manöver'}</h3>
@@ -546,6 +565,7 @@ function openRoll(pre = {}, rid = null) {
     <button type="button" class="btn big" id="rAuto">🎲 Automatisch würfeln</button>
     <div class="result" id="rRes"></div>
     <label class="chk"><input type="checkbox" id="rCombat" ${r.combat ? 'checked' : ''}> Im Kampflog zeigen</label>
+    <label class="chk"><input type="checkbox" id="rSecret" ${r.secret ?? (S.view === 'sl') ? 'checked' : ''}> 🙈 Verdeckt – nur die Spielleitung sieht das Ergebnis</label>
     <div class="row end">${rid ? '<button class="btn danger" id="rDel">Löschen</button>' : ''}<button class="btn" id="rCancel">Abbrechen</button><button class="btn primary" id="rSave">Speichern</button></div>`);
   const g = (i) => $('#' + i, m);
   let auto = old ? !old.manual : false;
@@ -573,7 +593,7 @@ function openRoll(pre = {}, rid = null) {
     const c = calc(); if (!c) return toast('Bitte Würfelergebnis eintragen');
     const id = rid || uid();
     write(cp('rolls/' + id), { t: old?.t || Date.now(), kind: 'man', who: g('rWho').value.trim(), label: g('rLabel').value.trim(), dice: c.ds.join('+'), eyes: c.eyes, mod: c.mod, total: c.tot,
-      target: g('rTarget').value === '' ? null : num(g('rTarget').value), res: c.res, manual: !auto, edited: !!rid, combat: g('rCombat').checked });
+      target: g('rTarget').value === '' ? null : num(g('rTarget').value), res: c.res, manual: !auto, edited: !!rid, combat: g('rCombat').checked, secret: g('rSecret').checked });
     closeModal(); toast(`${c.tot}${c.res ? ' – ' + c.res : ''}`);
   };
   calc();
@@ -792,7 +812,7 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('input', (e) => { const el = e.target; if (el.dataset.f) S.form[el.dataset.f] = el.value; });
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset?.d) S.open[d.dataset.d] = d.open; }, true);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); if (e.key === 'Enter' && e.target.id === 'gmPin') A.gmUnlock(); });
 window.addEventListener('store-error', (e) => toast('Speichern fehlgeschlagen: ' + e.detail));
 
 function importFile(el) {
@@ -815,7 +835,19 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
-Object.assign(A, mapActions);
+Object.assign(A, mapActions, {
+  async gmUnlock() {
+    const v = $('#gmPin')?.value || ''; if (!v) return;
+    const hsh = await pinHash(v);
+    if (hsh === C().meta?.gmPin) { localStorage.setItem(gmKey(), hsh); render(); } else { toast('Falsche PIN'); $('#gmPin').value = ''; }
+  },
+  gmLock() { localStorage.removeItem(gmKey()); location.hash = `#/c/${S.cid}/spieler`; },
+  async gmSetPin() {
+    const v = ($('#gmNewPin')?.value || '').trim(); if (v.length < 4) return toast('Mindestens 4 Zeichen');
+    const hsh = await pinHash(v); localStorage.setItem(gmKey(), hsh); write(cp('meta/gmPin'), hsh); toast('PIN gespeichert');
+  },
+  gmClearPin() { if (confirm('PIN entfernen? Dann kann jeder den Spielleiter-Bereich öffnen.')) write(cp('meta/gmPin'), null); },
+});
 initMap({ C, cp, write, writeMany, chars, toast, modal, closeModal, h, uid, rerender: render });
 
 // ---------- Router ----------

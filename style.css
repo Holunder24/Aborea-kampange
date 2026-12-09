@@ -161,3 +161,7 @@ summary::before { content: '▸ '; color: var(--gold); } details[open] > summary
 .maptools { position: sticky; top: 58px; z-index: 10; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 8px; background: #16130fee; border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
 .mapsel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; margin-top: 6px; background: #d4a64a1a; border: 1px solid var(--gold); border-radius: 10px; font-size: .85rem; }
 .mapsel label { flex-direction: row; align-items: center; gap: 4px; }
+
+.card.warn { border-color: #c4553f88; }
+.card.lock { max-width: 360px; margin: 30px auto; text-align: center; }
+.card.lock label { text-align: left; margin: 12px 0; }
