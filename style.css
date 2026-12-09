@@ -155,3 +155,9 @@ summary::before { content: '▸ '; color: var(--gold); } details[open] > summary
 
 #toast { position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 20px); background: #000d; border: 1px solid var(--gold); color: var(--ink); padding: 10px 16px; border-radius: 99px; opacity: 0; transition: .25s; z-index: 60; pointer-events: none; max-width: 90vw; text-align: center; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.mapwrap { overflow: auto; max-height: 78vh; border: 1px solid var(--line); border-radius: 10px; background: #0a0806; margin: 8px 0; -webkit-overflow-scrolling: touch; }
+.mapwrap canvas { display: block; }
+.maptools { position: sticky; top: 58px; z-index: 10; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 8px; background: #16130fee; border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; }
+.mapsel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; margin-top: 6px; background: #d4a64a1a; border: 1px solid var(--gold); border-radius: 10px; font-size: .85rem; }
+.mapsel label { flex-direction: row; align-items: center; gap: 4px; }

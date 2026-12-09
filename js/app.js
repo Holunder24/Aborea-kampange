@@ -1,5 +1,6 @@
 import { store, initStore, sub, getOnce, write, writeMany, getPath } from './store.js';
 import { defaultRules, MULTI } from './data.js';
+import { initMap, mapHtml, mountMap, mapActions, uploadMap } from './map.js';
 
 // ---------- Helfer ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -100,6 +101,7 @@ function doRender() {
   }
   const y = window.scrollY;
   app.innerHTML = top() + `<main>${view()}</main>` + (S.cid && S.c ? '<button class="fab" data-a="dice" aria-label="Würfeln">🎲</button>' : '');
+  if ($('#mapHost', app)) mountMap(S.view === 'sl');
   if (keep) { const el = $(keep.k, app); if (el) { el.value = keep.v; el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch {} } }
   window.scrollTo(0, y);
 }
@@ -110,7 +112,7 @@ function top() {
   const name = S.index[S.cid]?.name || C().meta?.name || '…';
   const t = (v, l) => `<a class="${S.view === v ? 'on' : ''}" href="#/c/${S.cid}/${v}${v === 'sl' ? '/kampf' : ''}">${l}</a>`;
   return `<header class="top"><a class="logo" href="#/">ABOREA<small>${h(name)}</small></a>${mode}</header>
-  <nav class="tabs">${t('spieler', 'Spieler')}${t('sl', 'Spielleiter')}${t('tisch', 'Welt & Tisch')}</nav>`;
+  <nav class="tabs">${t('spieler', 'Helden')}${t('karte', 'Karte')}${t('sl', 'Spielleiter')}${t('tisch', 'Tisch')}</nav>`;
 }
 
 function view() {
@@ -118,6 +120,7 @@ function view() {
   if (!S.c) return '<p class="muted pad">Lade Kampagne…</p>';
   if (S.view === 'sl') return vSL();
   if (S.view === 'tisch') return vTisch();
+  if (S.view === 'karte') return mapHtml(false);
   return S.arg ? vSheet(S.arg) : vChars();
 }
 
@@ -355,10 +358,10 @@ function sStory(ch, d, P) {
 }
 
 // ---------- Spielleiter ----------
-const SLTABS = [['kampf', '⚔️ Kampf'], ['chars', 'Helden'], ['regeln', 'Regeln'], ['wuerfe', 'Würfe'], ['daten', 'Daten']];
+const SLTABS = [['kampf', '⚔️ Kampf'], ['karte', '🗺 Karte'], ['chars', 'Helden'], ['regeln', 'Regeln'], ['wuerfe', 'Würfe'], ['daten', 'Daten']];
 function vSL() {
   const t = S.arg || 'kampf';
-  const body = { kampf: slKampf, chars: slChars, regeln: slRegeln, wuerfe: slWuerfe, daten: slDaten }[t] || slKampf;
+  const body = { kampf: slKampf, karte: () => mapHtml(true), chars: slChars, regeln: slRegeln, wuerfe: slWuerfe, daten: slDaten }[t] || slKampf;
   return `<nav class="stabs">${SLTABS.map(([k, l]) => `<a class="${t === k ? 'on' : ''}" href="#/c/${S.cid}/sl/${k}">${l}</a>`).join('')}</nav>${body()}`;
 }
 
@@ -497,7 +500,7 @@ function vTisch() {
     : '<h2>Gerade kein Kampf</h2><p class="muted">Sobald die Spielleitung einen Kampf startet, erscheint hier die Reihenfolge – live.</p>'}</section>
   <section class="card"><h3>Die Gruppe</h3><div class="grid">${chars().map((c) => charCard(c)).join('') || '<p class="muted">Noch keine Helden.</p>'}</div></section>
   <section class="card"><h3>Letzte Würfe</h3>${rollsHtml(rolls().slice(0, 12))}</section>
-  <section class="card muted small">Karte, NSC-Log und Monsterbuch folgen in Version 2.</section>`;
+  <section class="card muted small">NSC-Log und Monsterbuch folgen als Nächstes.</section>`;
 }
 
 // ---------- Würfe ----------
@@ -779,6 +782,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.id === 'importFile') return importFile(el);
+  if (el.id === 'mapUpload') { const f = el.files?.[0]; el.value = ''; if (f) uploadMap(f).then(render).catch((er) => toast('Bild nicht lesbar: ' + er.message)); return; }
   if (el.closest('.modal')) return;
   const path = el.dataset.p ? cp(el.dataset.p) : el.dataset.abs;
   if (!path) return;
@@ -810,6 +814,9 @@ function toast(msg) {
   let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
   t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600);
 }
+
+Object.assign(A, mapActions);
+initMap({ C, cp, write, writeMany, chars, toast, modal, closeModal, h, uid, rerender: render });
 
 // ---------- Router ----------
 function openCampaign(cid) {

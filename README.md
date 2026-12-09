@@ -25,9 +25,17 @@ Web-App für eure ABOREA-Runde: Charakterbögen, Würfelmaske, Kampf-Tracker und
 - Regeln & Hausregeln: alles editierbar (Bonus-Tabelle, Völker, Berufe inkl. Fertigkeitskosten, Talente/Gadgets mit Stufe und Freigabe, Waffen-/Rüstungsliste, Waffengruppen …)
 - Mehrere Kampagnen, Backup als JSON herunterladen/einspielen
 
-**Welt & Tisch** – für Beamer/Tablet: Runde, wer dran ist, TP-Balken, Gruppe, letzte Würfe.
+**Karte / Dungeon** (Spielleiter → Karte, Spieler → Karte)
+- Kartenbild hochladen (wird automatisch verkleinert), Raster passend einstellen (Feldgröße, Versatz, Meter pro Feld)
+- Nebel des Krieges: Helden sehen im Sichtradius, **Wände blockieren die Sicht** (Wand-Pinsel), Erkundetes bleibt gedimmt sichtbar
+- SL deckt zusätzlich per Pinsel auf/zu, sieht selbst alles halbtransparent
+- Figuren antippen → Zielfeld antippen; die Bewegungsreichweite (Standard 10 m) wird blau angezeigt
+- Gegner/Figuren mit Farbe, versteckt bis zur Freigabe; Marker für Rätsel, Fallen, Schätze (nur SL oder freigegeben)
+- 📍 Ping für alle sichtbar; „Für Spieler anzeigen“ legt fest, welche Karte die Gruppe sieht
 
-Geplant für Version 2: Karte, NSC-Log, Monsterbuch.
+**Tisch** – für Beamer/Tablet: Runde, wer dran ist, TP-Balken, Gruppe, letzte Würfe.
+
+Geplant: NSC-Log, Monsterbuch, Scan von Charakterbögen.
 
 ## Firebase einrichten (einmalig, ca. 10 Minuten)
 
